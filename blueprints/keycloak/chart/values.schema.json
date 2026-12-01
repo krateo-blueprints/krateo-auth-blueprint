@@ -1,0 +1,192 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "krateo-auth-keycloak blueprint values",
+  "description": "Inputs for the Family-2 (Keycloak-brokered) auth-provisioning blueprint. See design.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["keycloak", "realm", "clients", "authn"],
+  "properties": {
+    "orgMapping": {
+      "type": "object",
+      "description": "CMP Org -> realm/namespace binding. Blueprint is instantiated once per Org.",
+      "additionalProperties": false,
+      "properties": {
+        "org": { "type": "string" },
+        "namespace": { "type": "string" }
+      }
+    },
+    "keycloak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseUrl", "configurationRef"],
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "description": "Keycloak base URL, no trailing slash. Used to derive the OIDC discovery URL."
+        },
+        "configurationRef": {
+          "type": "object",
+          "description": "Pre-installed per-Kind <Kind>Configuration CR carrying the admin bearer token.",
+          "additionalProperties": false,
+          "required": ["name", "namespace"],
+          "properties": {
+            "name": { "type": "string" },
+            "namespace": { "type": "string" }
+          }
+        }
+      }
+    },
+    "realm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "description": "Realm name. Immutable natural key." },
+        "displayName": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "loginWithEmailAllowed": { "type": "boolean" },
+        "sslRequired": { "type": "string", "enum": ["all", "external", "none"] },
+        "directGrantFlow": { "type": "string", "description": "Optional direct-grant flow alias binding." },
+        "otpPolicy": {
+          "type": "object",
+          "description": "Field-by-field override of the OTP realm policy (deep-merged over the policy=otp preset).",
+          "additionalProperties": true
+        },
+        "webAuthnPolicy": {
+          "type": "object",
+          "description": "Field-by-field override of the WebAuthn realm policy (deep-merged over the webauthn preset).",
+          "additionalProperties": true
+        },
+        "mfa": {
+          "type": "object",
+          "description": "MFA / auth-flow policy. Renders realm OTP/WebAuthn policy + required actions + a browser step-up flow with its execution ladder (KOG CRs merged: PR #3 + PR #5).",
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "type": "string",
+              "enum": ["none", "otp", "webauthn", "webauthn-passwordless"],
+              "description": "Mechanism preset driving policy block, required actions and the step-up second factor."
+            },
+            "requiredActions": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Explicit required-action aliases; empty derives them from policy."
+            },
+            "renderFlow": { "type": "boolean", "description": "Force the step-up flow even when policy=none." },
+            "secondFactorProvider": { "type": "string", "description": "Override the LoA2 authenticator provider id." },
+            "flowAlias": { "type": "string", "description": "Custom browser-mfa flow alias; empty -> <realm>-browser-mfa." },
+            "loa1MaxAge": { "type": "integer", "description": "loa-max-age (s) for the level-1 condition." },
+            "loa2MaxAge": { "type": "integer", "description": "loa-max-age (s) for the level-2 condition." },
+            "bindBrowserFlow": { "type": "boolean", "description": "Bind the custom flow as the realm browserFlow. Keep false on first apply." }
+          }
+        }
+      }
+    },
+    "clients": {
+      "type": "array",
+      "description": "OIDC relying-party clients registered in the realm. First entry is the authn RP.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clientId"],
+        "properties": {
+          "clientId": { "type": "string" },
+          "name": { "type": "string" },
+          "public": { "type": "boolean" },
+          "redirectUris": { "type": "array", "items": { "type": "string" } },
+          "webOrigins": { "type": "array", "items": { "type": "string" } },
+          "protocolMappers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "protocolMapper"],
+              "properties": {
+                "name": { "type": "string" },
+                "protocolMapper": { "type": "string" },
+                "config": { "type": "object", "additionalProperties": { "type": "string" } }
+              }
+            }
+          },
+          "acr": {
+            "type": "object",
+            "description": "ACR -> LoA mapping. loaMap/defaultAcrValues are JSON-encoded into the acr.loa.map / default.acr.values client attributes.",
+            "additionalProperties": false,
+            "properties": {
+              "loaMap": { "type": "object", "additionalProperties": { "type": "integer" } },
+              "defaultAcrValues": { "type": "array", "items": { "type": "string" } },
+              "attributes": { "type": "object", "additionalProperties": { "type": "string" } }
+            }
+          },
+          "attributes": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Passthrough Keycloak client attributes." }
+        }
+      }
+    },
+    "brokers": {
+      "type": "array",
+      "description": "Upstream IdPs federated (brokered) inside the realm.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["alias", "providerId"],
+        "properties": {
+          "alias": { "type": "string" },
+          "providerId": {
+            "type": "string",
+            "enum": ["github", "oidc", "keycloak-oidc", "saml"]
+          },
+          "enabled": { "type": "boolean" },
+          "config": { "type": "object", "additionalProperties": { "type": "string" } },
+          "mappers": {
+            "type": "array",
+            "description": "KeycloakIdentityProviderMapper entries; parent = this broker's alias.",
+            "items": {
+              "type": "object",
+              "required": ["name", "identityProviderMapper"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "identityProviderMapper": { "type": "string", "description": "e.g. hardcoded-group-idp-mapper, oidc-username-idp-mapper." },
+                "config": { "type": "object", "additionalProperties": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "authn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oidcConfigName", "redirectURI", "clientSecretRef"],
+      "properties": {
+        "oidcConfigName": { "type": "string" },
+        "redirectURI": { "type": "string" },
+        "additionalScopes": { "type": "string" },
+        "clientID": {
+          "type": "string",
+          "description": "Realm RP clientId. Defaults to clients[0].clientId when empty."
+        },
+        "clientSecretRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "namespace", "key"],
+          "properties": {
+            "name": { "type": "string" },
+            "namespace": { "type": "string" },
+            "key": { "type": "string" }
+          }
+        },
+        "graphics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "icon": { "type": "string" },
+            "displayName": { "type": "string" },
+            "backgroundColor": { "type": "string" },
+            "textColor": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

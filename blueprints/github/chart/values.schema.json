@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "type": "object",
+  "title": "Krateo AuthN GitHub login",
+  "description": "Configure GitHub login for Krateo. Renders an oauth.authn.krateo.io/v1alpha1 OAuthConfig pointed at GitHub, a templates.krateo.io/v1 RESTAction that resolves identity (/user) and groups (org teams via GraphQL), and the GitHub API endpoint Secrets. The OAuth App client secret is never rendered here; provide it out-of-band (external-secrets preferred).",
+  "required": ["clientID", "clientSecretRef", "organization", "redirectURL"],
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "title": "AuthN namespace",
+      "description": "Namespace AuthN reads the OAuthConfig/RESTAction from.",
+      "default": "krateo-system"
+    },
+    "clientID": {
+      "type": "string",
+      "title": "OAuth App client id",
+      "description": "GitHub OAuth App client id (public identifier).",
+      "minLength": 1
+    },
+    "clientSecretRef": {
+      "type": "object",
+      "title": "Client secret reference",
+      "description": "Reference to the Secret holding the OAuth App client secret. The secret itself is never rendered by this chart.",
+      "required": ["name", "key"],
+      "properties": {
+        "name": { "type": "string", "title": "Secret name", "minLength": 1 },
+        "namespace": { "type": "string", "title": "Secret namespace", "description": "Defaults to the AuthN namespace." },
+        "key": { "type": "string", "title": "Secret data key", "default": "clientSecret" }
+      },
+      "additionalProperties": false
+    },
+    "organization": {
+      "type": "string",
+      "title": "GitHub organization",
+      "description": "Org login to gate on; only teams inside this org become Krateo groups.",
+      "minLength": 1
+    },
+    "redirectURL": {
+      "type": "string",
+      "title": "Redirect (callback) URL",
+      "description": "Must exactly match the GitHub OAuth App Authorization callback URL.",
+      "minLength": 1
+    },
+    "renderExampleClientSecret": {
+      "type": "boolean",
+      "title": "Render example client-secret Secret",
+      "description": "If true, render a PLACEHOLDER client-secret Secret (dummy value). Keep false for real installs.",
+      "default": false
+    },
+    "authURL": {
+      "type": "string",
+      "title": "Authorization endpoint",
+      "default": "https://github.com/login/oauth/authorize"
+    },
+    "tokenURL": {
+      "type": "string",
+      "title": "Token endpoint",
+      "default": "https://github.com/login/oauth/access_token"
+    },
+    "scopes": {
+      "type": "array",
+      "title": "OAuth scopes",
+      "items": { "type": "string" },
+      "default": ["read:user", "read:org"]
+    },
+    "apiURL": {
+      "type": "string",
+      "title": "GitHub REST API base URL",
+      "default": "https://api.github.com"
+    },
+    "graphqlURL": {
+      "type": "string",
+      "title": "GitHub GraphQL API URL",
+      "default": "https://api.github.com/graphql"
+    }
+  },
+  "additionalProperties": false
+}

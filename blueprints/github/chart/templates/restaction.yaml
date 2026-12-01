@@ -1,0 +1,80 @@
+{{- $ns := include "krateo-auth-github.namespace" . -}}
+{{- $org := required "organization is required" .Values.organization -}}
+---
+# templates.krateo.io/v1 RESTAction — GitHub identity + groups resolver.
+#
+# AuthN hands the just-issued GitHub access token to this action as `.token`:
+#   1. GET /user                -> the user's identity/profile
+#   2. GitHub GraphQL           -> the teams (within {{ $org }}) the user is in
+# and returns { name, email, preferredUsername, avatarURL, groups } to AuthN.
+# `groups` becomes the user's Krateo groups, which native RBAC binds to roles.
+apiVersion: templates.krateo.io/v1
+kind: RESTAction
+metadata:
+  name: github-groups
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-github
+spec:
+  api:
+  # 1) Identity: who is this GitHub user?
+  - name: userInfo
+    verb: GET
+    headers:
+    - 'Accept: application/vnd.github+json'
+    - 'X-GitHub-Api-Version: 2022-11-28'
+    - "${ \"Authorization: Bearer \" + .token }"
+    path: "/user"
+    endpointRef:
+      name: github-api
+      namespace: {{ $ns }}
+    filter: |
+      { "name": .userInfo.login, "email": .userInfo.email, "preferredUsername": .userInfo.login, "avatarURL": .userInfo.avatar_url }
+  # 2) Groups: which teams in {{ $org }} does this user belong to? Each returned
+  #    team slug becomes one Krateo group. The org login is injected from
+  #    .Values.organization (not hardcoded).
+  - name: groups
+    # This step reads .userInfo.name in its payload, so it must run after the
+    # userInfo step: declare the ordering explicitly (snowplow topologicalSort).
+    dependsOn:
+      name: userInfo
+    verb: POST
+    headers:
+    - 'Content-Type: application/json'
+    - "${ \"Authorization: Bearer \" + .token }"
+    path: ""
+    payload: |
+       {{ printf "${ {query:\"query{organization(login:\\\"%s\\\"){teams(first:100,userLogins:[\\\"\" + .userInfo.name + \"\\\"]){edges{node{slug}}}}}\"} }" $org }}
+    endpointRef:
+      name: github-graphql-api
+      namespace: {{ $ns }}
+    filter: "[.groups.data.organization.teams.edges[] | .node.slug]"
+  # Final identity object returned to AuthN.
+  filter: |
+    {groups: .groups, "name": .userInfo.name, "email": .userInfo.email, "preferredUsername": .userInfo.preferredUsername, "avatarURL": .userInfo.avatarURL }
+---
+# Endpoint: GitHub REST API base URL. No auth here; the per-call bearer token is
+# injected from the user's OAuth token above.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-api
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-github
+stringData:
+  server-url: {{ default "https://api.github.com" .Values.apiURL | quote }}
+---
+# Endpoint: GitHub GraphQL API URL.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-graphql-api
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-github
+stringData:
+  server-url: {{ default "https://api.github.com/graphql" .Values.graphqlURL | quote }}

@@ -1,0 +1,23 @@
+---
+apiVersion: v2
+name: krateo-auth-basic
+description: >-
+  Krateo AuthN "basic" (username/password) user provisioning. Renders one
+  basic.authn.krateo.io/v1alpha1 User per configured user (plus its
+  kubernetes.io/basic-auth Secret unless an existing Secret is referenced).
+type: application
+version: CHART_VERSION
+appVersion: "0.1.0"
+home: https://github.com/krateo-blueprints/krateo-auth-blueprint
+icon: https://raw.githubusercontent.com/krateoplatformops/krateo/main/docs/media/logo.svg
+keywords:
+  - krateo
+  - authentication
+  - authn
+  - basic-auth
+  - users
+maintainers:
+  - name: Krateo
+annotations:
+  krateo.io/category: authentication
+  krateo.io/maturity: alpha

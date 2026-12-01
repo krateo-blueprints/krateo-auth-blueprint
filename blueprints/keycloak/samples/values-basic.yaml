@@ -1,0 +1,53 @@
+# Family-2 keycloak blueprint — minimal example (policy=none).
+# Renders: KeycloakRealm + KeycloakClient(krateo-authn) + authn OIDCConfig.
+# No MFA flow, no brokers. Suitable for a realm whose second factor is not
+# managed as code (or managed elsewhere).
+orgMapping:
+  org: acme
+  namespace: krateo-system
+
+keycloak:
+  baseUrl: https://keycloak.example.com
+  configurationRef:
+    name: keycloak-admin
+    namespace: krateo-system
+
+realm:
+  name: acme
+  displayName: "ACME"
+  loginWithEmailAllowed: true
+  sslRequired: external
+  mfa:
+    policy: none
+
+clients:
+  - clientId: krateo-authn
+    name: "Krateo AuthN"
+    public: false
+    redirectUris:
+      - "https://portal.example.com/auth/oidc"
+    webOrigins:
+      - "https://portal.example.com"
+    protocolMappers:
+      - name: groups
+        protocolMapper: oidc-group-membership-mapper
+        config:
+          "claim.name": "groups"
+          "full.path": "false"
+          "id.token.claim": "true"
+          "access.token.claim": "true"
+          "userinfo.token.claim": "true"
+
+authn:
+  oidcConfigName: keycloak-oidc
+  redirectURI: "https://portal.example.com/auth?kind=oidc"
+  additionalScopes: "groups"
+  clientSecretRef:
+    name: keycloak-oidc-secret
+    namespace: krateo-system
+    key: clientSecret
+  graphics:
+    icon: "fa-solid fa-key"
+    displayName: "Login with Keycloak"
+    backgroundColor: "#008aaa"
+    textColor: "#ffffff"

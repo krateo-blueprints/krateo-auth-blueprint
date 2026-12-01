@@ -1,0 +1,228 @@
+{{- /*
+MFA surface — required actions + a browser step-up flow + its execution ladder.
+Rendered only when realm.mfa requests a second factor (see authkc.mfaFlowEnabled).
+CRs: KeycloakRequiredAction / KeycloakAuthenticationFlow /
+KeycloakAuthenticationExecution — all on KOG main. Mechanism-only + overridable:
+mfa.policy picks the second-factor provider and the required actions; the ladder
+shape mirrors the KOG canonical sample (samples/20-authentication-mfa.yaml).
+*/ -}}
+{{- if include "authkc.mfaFlowEnabled" . }}
+{{- $root := . -}}
+{{- $ns := include "authkc.namespace" . -}}
+{{- $realm := .Values.realm.name -}}
+{{- $flow := include "authkc.mfaFlowAlias" . -}}
+{{- $formsAlias := printf "%s-forms" $flow -}}
+{{- $loa1Alias := printf "%s-loa1" $flow -}}
+{{- $loa2Alias := printf "%s-loa2" $flow -}}
+{{- $secondFactor := include "authkc.secondFactorProvider" . -}}
+{{- $hasBrokers := gt (len (.Values.brokers | default list)) 0 -}}
+{{- /* Required actions: explicit list wins, else policy default. */ -}}
+{{- $reqActions := .Values.realm.mfa.requiredActions -}}
+{{- if not $reqActions -}}
+{{- $reqActions = include "authkc.defaultRequiredActions" . | fromJsonArray -}}
+{{- end -}}
+{{- range $i, $alias := $reqActions }}
+{{- $meta := include "authkc.requiredActionMeta" $alias | splitList "|" }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakRequiredAction
+metadata:
+  name: {{ printf "%s-%s" $realm ($alias | lower) | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  alias: {{ $alias | quote }}
+  name: {{ index $meta 1 | quote }}
+  providerId: {{ index $meta 0 | quote }}
+  enabled: true
+  defaultAction: false
+  priority: {{ mul (add1 $i) 10 }}
+{{- end }}
+---
+# Top-level browser step-up flow (container). Bound as the realm's browserFlow
+# only when realm.mfa.bindBrowserFlow=true (see keycloakrealm.yaml) so a first
+# apply cannot race the flow's creation.
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationFlow
+metadata:
+  name: {{ $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  alias: {{ $flow | quote }}
+  description: "Browser flow with a conditional second factor (LoA step-up)"
+  providerId: basic-flow
+  topLevel: true
+  builtIn: false
+---
+# --- executions of {{ $flow }}: the step-up ladder ---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-cookie" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $flow | quote }}
+  provider: auth-cookie
+  requirement: ALTERNATIVE
+  priority: 10
+{{- if $hasBrokers }}
+---
+# Present because brokers[] are federated: lets a returning brokered session skip
+# the forms subflow. Omitted when no upstream IdP is brokered.
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-idp-redirector" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $flow | quote }}
+  provider: identity-provider-redirector
+  requirement: ALTERNATIVE
+  priority: 20
+{{- end }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-forms" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $flow | quote }}
+  subFlow: true
+  alias: {{ $formsAlias | quote }}
+  description: "Interactive forms (LoA ladder)"
+  requirement: ALTERNATIVE
+  priority: 30
+---
+# LoA 1 leg: password. loa-max-age keeps level 1 valid for the session.
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa1" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $formsAlias | quote }}
+  subFlow: true
+  alias: {{ $loa1Alias | quote }}
+  requirement: CONDITIONAL
+  priority: 10
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa1-condition" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $loa1Alias | quote }}
+  provider: conditional-level-of-authentication
+  requirement: REQUIRED
+  priority: 10
+  configAlias: {{ printf "%s-loa1-condition" $flow | quote }}
+  config:
+    loa-condition-level: "1"
+    loa-max-age: {{ .Values.realm.mfa.loa1MaxAge | default 36000 | quote }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa1-password" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $loa1Alias | quote }}
+  provider: auth-username-password-form
+  requirement: REQUIRED
+  priority: 20
+---
+# LoA 2 leg: second factor. loa-max-age 0 = re-auth every time level 2 is asked.
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa2" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $formsAlias | quote }}
+  subFlow: true
+  alias: {{ $loa2Alias | quote }}
+  requirement: CONDITIONAL
+  priority: 20
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa2-condition" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $loa2Alias | quote }}
+  provider: conditional-level-of-authentication
+  requirement: REQUIRED
+  priority: 10
+  configAlias: {{ printf "%s-loa2-condition" $flow | quote }}
+  config:
+    loa-condition-level: "2"
+    loa-max-age: {{ .Values.realm.mfa.loa2MaxAge | default 0 | quote }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakAuthenticationExecution
+metadata:
+  name: {{ printf "%s-loa2-secondfactor" $flow | quote }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $realm | quote }}
+  flowAlias: {{ $loa2Alias | quote }}
+  provider: {{ $secondFactor | quote }}
+  requirement: REQUIRED
+  priority: 20
+{{- end }}

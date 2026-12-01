@@ -1,0 +1,41 @@
+{{- $ns := include "krateo-auth-github.namespace" . -}}
+---
+# oauth.authn.krateo.io/v1alpha1 OAuthConfig — GitHub login.
+#
+# GitHub login in Krateo AuthN is NOT a first-class strategy: it is the generic
+# `oauth` strategy pointed at GitHub's OAuth endpoints, plus the RESTAction
+# (restActionRef) that turns the issued GitHub token into identity + groups.
+#
+# The client secret is referenced from a Secret and is NEVER inlined here.
+apiVersion: oauth.authn.krateo.io/v1alpha1
+kind: OAuthConfig
+metadata:
+  name: github
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-github
+spec:
+  clientID: {{ required "clientID is required" .Values.clientID | quote }}
+  clientSecretRef:
+    name: {{ required "clientSecretRef.name is required" .Values.clientSecretRef.name }}
+    namespace: {{ include "krateo-auth-github.clientSecretNamespace" . }}
+    key: {{ default "clientSecret" .Values.clientSecretRef.key }}
+  authURL: {{ default "https://github.com/login/oauth/authorize" .Values.authURL | quote }}
+  tokenURL: {{ default "https://github.com/login/oauth/access_token" .Values.tokenURL | quote }}
+  redirectURL: {{ required "redirectURL is required" .Values.redirectURL | quote }}
+  scopes:
+    {{- range (default (list "read:user" "read:org") .Values.scopes) }}
+    - {{ . | quote }}
+    {{- end }}
+  restActionRef:
+    name: github-groups
+    namespace: {{ $ns }}
+  # Frontend rendering of the login button. All four fields are required by the
+  # OAuthConfig CRD. The icon is a FontAwesome brand name (rendered by the portal
+  # as <FontAwesomeIcon icon="github" />); colors use GitHub's button palette.
+  graphics:
+    displayName: Login with GitHub
+    icon: github
+    backgroundColor: "#24292f"
+    textColor: "#ffffff"

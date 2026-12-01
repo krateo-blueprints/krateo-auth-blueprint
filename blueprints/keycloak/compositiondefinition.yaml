@@ -1,0 +1,11 @@
+apiVersion: core.krateo.io/v1alpha1
+kind: CompositionDefinition
+metadata:
+  name: krateo-auth-keycloak
+  namespace: krateo-system
+spec:
+  chart:
+    # Family-2 (Keycloak-brokered) auth-provisioning blueprint. Composes the
+    # keycloak KOG (realm + clients + brokers + MFA flows, all merged). See design.md.
+    url: oci://ghcr.io/krateo-blueprints/charts/krateo-auth-keycloak
+    version: CHART_VERSION

@@ -1,0 +1,24 @@
+---
+apiVersion: v2
+name: krateo-auth-github
+description: >-
+  Krateo AuthN GitHub login. Renders the oauth.authn.krateo.io/v1alpha1
+  OAuthConfig pointed at GitHub, plus the templates.krateo.io/v1 RESTAction that
+  resolves identity (/user) and groups (org teams via GraphQL) from the issued
+  GitHub token, plus the API endpoint Secrets.
+type: application
+version: CHART_VERSION
+appVersion: "0.1.0"
+home: https://github.com/krateo-blueprints/krateo-auth-blueprint
+icon: https://raw.githubusercontent.com/krateoplatformops/krateo/main/docs/media/logo.svg
+keywords:
+  - krateo
+  - authentication
+  - authn
+  - oauth
+  - github
+maintainers:
+  - name: Krateo
+annotations:
+  krateo.io/category: authentication
+  krateo.io/maturity: alpha

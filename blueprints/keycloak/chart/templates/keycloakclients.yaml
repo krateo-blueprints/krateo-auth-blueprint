@@ -1,0 +1,71 @@
+# KeycloakClient(s) — one OIDC RP per clients[] entry. STATUS: COMPLETE.
+# Inline protocolMappers + ACR->LoA attributes verified against KOG main
+# (samples/10-sso-realm.yaml, samples/20-authentication-mfa.yaml).
+{{- $root := . -}}
+{{- range .Values.clients }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakClient
+metadata:
+  name: {{ .clientId | quote }}
+  namespace: {{ include "authkc.namespace" $root }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $root.Values.realm.name | quote }}
+  clientId: {{ .clientId | quote }}
+  {{- with .name }}
+  name: {{ . | quote }}
+  {{- end }}
+  enabled: true
+  protocol: openid-connect
+  publicClient: {{ .public | default false }}
+  standardFlowEnabled: true
+  {{- if not (.public | default false) }}
+  clientAuthenticatorType: client-secret
+  {{- end }}
+  {{- with .redirectUris }}
+  redirectUris:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .webOrigins }}
+  webOrigins:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .protocolMappers }}
+  protocolMappers:
+    {{- range . }}
+    - name: {{ .name | quote }}
+      protocol: openid-connect
+      protocolMapper: {{ .protocolMapper | quote }}
+      {{- with .config }}
+      config:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- /*
+    ACR -> LoA mapping. `acr.loa.map` makes issued tokens carry the `acr` claim
+    per step-up level; `default.acr.values` sets the level requested when the RP
+    asks for none. Standard Keycloak client attributes — string-encoded JSON.
+    Either supply acr.attributes verbatim, or set acr.loaMap/defaultAcrValues to
+    have them JSON-encoded here. Mechanism-only; empty by default.
+  */ -}}
+  {{- $attrs := dict -}}
+  {{- with .acr }}
+  {{- if .loaMap }}{{- $_ := set $attrs "acr.loa.map" (toJson .loaMap) -}}{{- end }}
+  {{- if .defaultAcrValues }}{{- $_ := set $attrs "default.acr.values" (toJson .defaultAcrValues) -}}{{- end }}
+  {{- range $k, $v := (.attributes | default dict) }}{{- $_ := set $attrs $k $v -}}{{- end }}
+  {{- end }}
+  {{- with .attributes }}
+  {{- range $k, $v := . }}{{- $_ := set $attrs $k $v -}}{{- end }}
+  {{- end }}
+  {{- with $attrs }}
+  attributes:
+    {{- range $k, $v := . }}
+    {{ $k | quote }}: {{ $v | quote }}
+    {{- end }}
+  {{- end }}
+{{- end }}

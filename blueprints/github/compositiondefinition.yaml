@@ -1,0 +1,15 @@
+# CompositionDefinition for the "github" auth-provisioning blueprint.
+#
+# Applied DIRECTLY to a target Krateo (Family 1 / direct method).
+# The chart renders the Krateo AuthN OAuthConfig + the Snowplow RESTAction that
+# turn GitHub OAuth into a Krateo identity and org/team-derived groups. No Job is
+# required because there is no remote child cluster to reach.
+apiVersion: core.krateo.io/v1alpha1
+kind: CompositionDefinition
+metadata:
+  name: krateo-auth-github
+  namespace: krateo-system
+spec:
+  chart:
+    url: oci://ghcr.io/krateo-blueprints/charts/krateo-auth-github
+    version: CHART_VERSION

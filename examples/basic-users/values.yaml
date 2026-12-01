@@ -1,0 +1,20 @@
+# Example values for the krateo-auth-basic blueprint. See README.md.
+# Two users, one per credential path:
+#   alice -> inline password (DEMO ONLY: renders a kubernetes.io/basic-auth Secret)
+#   bob   -> passwordSecretRef (preferred: references an existing Secret, none rendered)
+namespace: krateo-system
+
+users:
+  - username: alice
+    displayName: "Alice Example"
+    password: "change-me"          # DEMO ONLY — visible in the composition spec
+    groups:
+      - devs
+  - username: bob
+    displayName: "Bob Example"
+    groups:
+      - ops
+    passwordSecretRef:             # preferred: an existing Secret (e.g. via external-secrets)
+      name: bob-basic-auth
+      namespace: krateo-system
+      key: password
