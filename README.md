@@ -78,11 +78,12 @@ The full documentation bundle lives under [docs/](docs/index.md):
 
 ## Develop & release
 
-On a semver tag (`X.Y.Z`, no `v` prefix) `.github/workflows/release-tag.yaml`
-packages every `blueprints/*/chart` and pushes each to GHCR as an OCI Helm
-artifact: `oci://ghcr.io/krateo-blueprints/charts/<chart-name>:X.Y.Z`. The workflow
-guards that the tag equals each `Chart.yaml` version, so bump all three
-`Chart.yaml` versions before tagging. `.github/workflows/lint.yaml` runs on every
+On a semver tag (`X.Y.Z`, no `v` prefix) `.github/workflows/release-oci.yaml`
+calls the org-wide `release-oci` workflow, which packages every
+`blueprints/*/chart` and pushes each to GHCR as an OCI Helm artifact:
+`oci://ghcr.io/krateo-blueprints/charts/<chart-name>:X.Y.Z`. Each `Chart.yaml`
+carries the `CHART_VERSION` placeholder and the tag is the published version, so
+there is nothing to bump before tagging. `.github/workflows/lint.yaml` runs on every
 PR: `helm lint`, a two-render determinism check, a hook-free check, a sample-values
 render, and the shared `lint-docs` documentation-standard linter. Full runbook:
 [docs/release.md](docs/release.md).
