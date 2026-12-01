@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "type": "object",
+  "title": "Krateo AuthN basic users",
+  "description": "Provision Krateo AuthN \"basic\" (username/password) Users. Each user renders a basic.authn.krateo.io/v1alpha1 User; unless passwordSecretRef is given, a kubernetes.io/basic-auth Secret is also rendered from the inline password. Inline passwords are DEMO ONLY (they appear in the composition spec); prefer passwordSecretRef with external-secrets.",
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "title": "AuthN namespace",
+      "description": "Namespace where Krateo AuthN reads basic Users from.",
+      "default": "krateo-system"
+    },
+    "avatarURL": {
+      "type": "string",
+      "title": "Default avatar URL",
+      "description": "Applied to User.spec.avatarURL (CRD-required). Empty string is fine.",
+      "default": ""
+    },
+    "users": {
+      "type": "array",
+      "title": "Users",
+      "description": "Basic-auth users to provision.",
+      "items": {
+        "type": "object",
+        "required": ["username"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "description": "Login name; also the name of the rendered User and Secret.",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "title": "Password (DEMO ONLY)",
+            "description": "Inline plaintext password. Visible in the composition spec — demo/dev only. Omit and use passwordSecretRef in real installs."
+          },
+          "passwordSecretRef": {
+            "type": "object",
+            "title": "Password Secret reference",
+            "description": "Reference an existing Secret holding the password (preferred; e.g. materialised by external-secrets). When set, no Secret is rendered for this user.",
+            "required": ["name", "key"],
+            "properties": {
+              "name": { "type": "string", "title": "Secret name" },
+              "namespace": { "type": "string", "title": "Secret namespace", "description": "Defaults to the AuthN namespace." },
+              "key": { "type": "string", "title": "Secret data key", "default": "password" }
+            },
+            "additionalProperties": false
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Display name",
+            "description": "Human-friendly name. Defaults to username."
+          },
+          "groups": {
+            "type": "array",
+            "title": "Groups",
+            "description": "Krateo groups this user belongs to (bound to roles by RBAC).",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

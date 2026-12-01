@@ -1,0 +1,62 @@
+# KeycloakIdentityProvider(s) + their mappers — upstream IdPs FEDERATED (brokered)
+# inside the realm. STATUS: COMPLETE (provider + KeycloakIdentityProviderMapper).
+# API verified against KOG main (chart/assets/identityprovider.yaml,
+# chart/assets/idpmapper.yaml; natural keys: provider alias, mapper name).
+#
+# This is the Family-2 "brokered" contrast to the Family-1 github blueprint, where
+# GitHub is talked to directly. Here GitHub becomes a broker; authn still points at
+# the realm's single OIDCConfig, unchanged.
+{{- $root := . -}}
+{{- range .Values.brokers }}
+{{- $broker := . -}}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakIdentityProvider
+metadata:
+  name: {{ printf "%s-%s" $root.Values.realm.name .alias | quote }}
+  namespace: {{ include "authkc.namespace" $root }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $root.Values.realm.name | quote }}
+  alias: {{ .alias | quote }}
+  providerId: {{ .providerId | quote }}
+  enabled: {{ .enabled | default true }}
+  {{- with .config }}
+  # NOTE: never inline a real client secret; deliver via Secret/ESO out-of-band.
+  # The client id below is a public identifier; the secret must be supplied to
+  # Keycloak separately (this blueprint does not render provider client secrets).
+  config:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- /*
+  KeycloakIdentityProviderMapper is a SEPARATE CR whose parent is this provider's
+  alias (identityProviderAlias). One per .mappers entry — this is how brokered
+  upstream claims/attributes become realm groups/roles (e.g. hardcoded-group,
+  oidc-username, oidc-role idp mappers).
+*/ -}}
+{{- range $broker.mappers }}
+---
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakIdentityProviderMapper
+metadata:
+  name: {{ printf "%s-%s-%s" $root.Values.realm.name $broker.alias .name | quote }}
+  namespace: {{ include "authkc.namespace" $root }}
+  labels:
+    {{- include "authkc.labels" $root | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" $root | nindent 4 }}
+  realm: {{ $root.Values.realm.name | quote }}
+  alias: {{ $broker.alias | quote }}
+  name: {{ .name | quote }}
+  identityProviderAlias: {{ $broker.alias | quote }}
+  identityProviderMapper: {{ .identityProviderMapper | quote }}
+  {{- with .config }}
+  config:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- end }}

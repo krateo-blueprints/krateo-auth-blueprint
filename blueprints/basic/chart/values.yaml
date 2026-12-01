@@ -1,0 +1,31 @@
+# Namespace where Krateo AuthN reads "basic" Users from. AuthN watches
+# krateo-system by default; keep this unless your install reads elsewhere.
+namespace: krateo-system
+
+# List of basic-auth users to provision. Each entry renders:
+#   - a basic.authn.krateo.io/v1alpha1 User, and
+#   - a kubernetes.io/basic-auth Secret holding the password, UNLESS
+#     passwordSecretRef is set (then the existing Secret is reused as-is).
+#
+# Provide the password EITHER inline (password:) OR by reference
+# (passwordSecretRef:) — not both. Inline passwords are DEMO ONLY: they end up
+# visible in the CompositionDefinition/Composition spec and in the rendered
+# Secret's stringData. For anything real, use passwordSecretRef pointing at a
+# Secret managed by external-secrets (or created out-of-band).
+users: []
+#  - username: alice                 # required; also the User/Secret name
+#    password: "change-me"           # DEMO ONLY - inline plaintext
+#    displayName: "Alice Example"    # optional; defaults to username
+#    groups:                         # optional; Krateo groups for RBAC
+#      - devs
+#  - username: bob
+#    displayName: "Bob Example"
+#    groups: [ops]
+#    passwordSecretRef:              # preferred: reference an existing Secret
+#      name: bob-basic-auth
+#      namespace: krateo-system
+#      key: password
+
+# Default avatar URL applied to every rendered User (User.spec.avatarURL is
+# required by the CRD). Empty string is valid and the recommended default.
+avatarURL: ""

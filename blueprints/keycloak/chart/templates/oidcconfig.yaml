@@ -1,0 +1,28 @@
+# authn OIDCConfig — points the Krateo authn service at the Keycloak realm.
+# STATUS: COMPLETE. Shape matches oidc.authn.krateo.io/v1alpha1 OIDCConfig CRD
+# (required: clientID, clientSecret{name,namespace,key}, redirectURI).
+apiVersion: oidc.authn.krateo.io/v1alpha1
+kind: OIDCConfig
+metadata:
+  name: {{ .Values.authn.oidcConfigName | quote }}
+  namespace: {{ include "authkc.namespace" . }}
+  labels:
+    {{- include "authkc.labels" . | nindent 4 }}
+spec:
+  discoveryURL: {{ include "authkc.discoveryURL" . | quote }}
+  redirectURI: {{ .Values.authn.redirectURI | quote }}
+  clientID: {{ include "authkc.rpClientId" . | quote }}
+  clientSecret:
+    name: {{ .Values.authn.clientSecretRef.name }}
+    namespace: {{ .Values.authn.clientSecretRef.namespace }}
+    key: {{ .Values.authn.clientSecretRef.key }}
+  {{- with .Values.authn.additionalScopes }}
+  additionalScopes: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.authn.graphics }}
+  graphics:
+    icon: {{ .icon | quote }}
+    displayName: {{ .displayName | quote }}
+    backgroundColor: {{ .backgroundColor | quote }}
+    textColor: {{ .textColor | quote }}
+  {{- end }}

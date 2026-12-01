@@ -1,0 +1,30 @@
+apiVersion: v2
+name: krateo-auth-keycloak
+description: >-
+  Family-2 (Keycloak-brokered) authentication-provisioning blueprint. Provisions
+  a Keycloak realm (+ OTP/WebAuthn policy), client(s) (+ ACR/LoA), optional upstream IdP
+  brokers (+ mappers) and an MFA step-up flow AS CODE via the keycloak KOG, and points
+  the Krateo authn service at that realm with a single OIDCConfig. This is the CMP
+  default for Orgs (each Org -> its own realm). See design.md and README.md.
+type: application
+version: CHART_VERSION
+appVersion: "26.0"
+home: https://www.keycloak.org/
+icon: https://raw.githubusercontent.com/krateoplatformops/krateo/main/docs/media/logo.svg
+keywords:
+  - security
+  - keycloak
+  - identity
+  - authn
+  - oidc
+  - blueprint
+annotations:
+  krateo.io/category: security
+  krateo.io/display-name: Auth - Keycloak (brokered)
+  krateo.io/maturity: alpha
+  krateoSupportedVersion: ">= 2.5.1"
+sources:
+  - https://github.com/krateo-blueprints/krateo-keycloak-operator-kog
+  - https://github.com/krateo-blueprints/krateo-authn
+maintainers:
+  - name: krateo

@@ -1,0 +1,133 @@
+# Family-2 (Keycloak-brokered) auth blueprint — default values.
+# See values.schema.json for the validated shape and design.md for semantics.
+# Mechanism-only + overridable: presets are defaults you can override field-by-field.
+
+# CMP Org -> realm/namespace binding. The blueprint is instantiated once per Org.
+orgMapping:
+  org: acme
+  namespace: krateo-system
+
+# Keycloak endpoint (used to derive the OIDC discovery URL).
+keycloak:
+  baseUrl: https://keycloak.example.com
+  # Name of the pre-installed per-Kind <Kind>Configuration CR (bearer admin token).
+  # See keycloak-KOG samples/00-configurations.yaml.
+  configurationRef:
+    name: keycloak-admin
+    namespace: krateo-system
+
+# The realm this Org authenticates against.
+realm:
+  name: acme
+  displayName: "ACME"
+  enabled: true
+  loginWithEmailAllowed: true
+  sslRequired: external
+
+  # MFA / auth-flow policy. Now RENDERED (KOG PR #3 + #5 merged).
+  mfa:
+    # Preset that drives the whole MFA surface:
+    #   none                  -> no realm policy block, no flow, no required actions
+    #   otp                   -> TOTP realm policy + CONFIGURE_TOTP + step-up (auth-otp-form)
+    #   webauthn              -> WebAuthn realm policy + webauthn-register + step-up
+    #   webauthn-passwordless -> passwordless WebAuthn + step-up
+    policy: none
+
+    # Explicit required-action aliases. Empty -> derived from `policy`.
+    requiredActions: []       # e.g. [CONFIGURE_TOTP]
+
+    # Force the step-up flow even with policy=none (rare; usually leave false).
+    renderFlow: false
+
+    # Override the second-factor authenticator provider used in the LoA2 leg.
+    # Empty -> derived from `policy` (otp->auth-otp-form, webauthn->auth-webauthn-authenticator).
+    secondFactorProvider: ""
+
+    # Custom browser-mfa flow alias. Empty -> "<realm.name>-browser-mfa".
+    flowAlias: ""
+
+    # loa-max-age (seconds) for each conditional-level-of-authentication step.
+    loa1MaxAge: 36000         # level 1 valid for the session
+    loa2MaxAge: 0             # level 2 re-authenticates every time it is asked
+
+    # Bind the custom flow as the realm's browserFlow. Keep FALSE on the first
+    # apply (the flow must converge before the realm can reference it); flip to
+    # true on a subsequent apply. Off by default to avoid a create-order race.
+    bindBrowserFlow: false
+
+  # Optional field-by-field override of the OTP realm policy block. Deep-merged
+  # over the `policy: otp` preset (override wins). Example:
+  # otpPolicy:
+  #   otpPolicyDigits: 8
+  #   otpPolicyType: hotp
+  otpPolicy: {}
+
+  # Optional field-by-field override of the WebAuthn realm policy block.
+  webAuthnPolicy: {}
+
+  # Optional non-browser flow binding (advanced; verbatim alias).
+  directGrantFlow: ""
+
+# OIDC relying-party clients registered in the realm. The first is the Krateo
+# authn RP that the OIDCConfig below points at.
+clients:
+  - clientId: krateo-authn
+    name: "Krateo AuthN"
+    public: false
+    redirectUris:
+      - "https://portal.example.com/auth/oidc"
+    webOrigins:
+      - "https://portal.example.com"
+    # Inline protocol mappers (supported today on KeycloakClient).
+    protocolMappers:
+      - name: groups
+        protocolMapper: oidc-group-membership-mapper
+        config:
+          "claim.name": "groups"
+          "full.path": "false"
+          "id.token.claim": "true"
+          "access.token.claim": "true"
+          "userinfo.token.claim": "true"
+    # ACR -> LoA mapping (optional). loaMap/defaultAcrValues are JSON-encoded into
+    # the standard Keycloak client attributes acr.loa.map / default.acr.values;
+    # `attributes` is a passthrough for any other client attribute. All optional.
+    # acr:
+    #   loaMap: { silver: 1, gold: 2 }
+    #   defaultAcrValues: [ silver ]
+    #   attributes: {}
+
+# Upstream IdPs FEDERATED (brokered) inside the realm. Empty by default.
+# providerId: github | oidc | keycloak-oidc | saml
+brokers: []
+#  - alias: github
+#    providerId: github
+#    enabled: true
+#    config:
+#      clientId: "<public-client-id-or-placeholder>"
+#      # clientSecret is delivered to Keycloak out-of-band; never inline it here.
+#    mappers:
+#      - name: github-org-admins
+#        identityProviderMapper: hardcoded-group-idp-mapper
+#        config:
+#          group: "/platform-admins"
+#          syncMode: INHERIT
+
+# authn OIDCConfig — points the Krateo authn service at the realm above.
+authn:
+  oidcConfigName: keycloak-oidc
+  # Krateo frontend requires the /auth?kind=oidc callback shape.
+  redirectURI: "https://portal.example.com/auth?kind=oidc"
+  additionalScopes: "groups"
+  # clientID defaults to the first clients[] entry's clientId if unset.
+  clientID: ""
+  # Secret holding the RP client secret (name/namespace/key). NEVER inline a secret.
+  clientSecretRef:
+    name: keycloak-oidc-secret
+    namespace: krateo-system
+    key: clientSecret
+  # Optional login-button graphics.
+  graphics:
+    icon: "fa-solid fa-key"
+    displayName: "Login with Keycloak"
+    backgroundColor: "#008aaa"
+    textColor: "#ffffff"

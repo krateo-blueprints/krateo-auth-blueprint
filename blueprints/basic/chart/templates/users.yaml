@@ -1,0 +1,55 @@
+{{- $ns := include "krateo-auth-basic.namespace" . -}}
+{{- $avatar := default "" .Values.avatarURL -}}
+{{- range .Values.users }}
+{{- include "krateo-auth-basic.validateUser" . -}}
+{{- $username := .username -}}
+{{- $display := default $username .displayName -}}
+{{- $ref := .passwordSecretRef -}}
+{{- if not $ref }}
+---
+# kubernetes.io/basic-auth Secret holding {{ $username }}'s password.
+# NOTE: the password is rendered here in plaintext (stringData). This path is
+# DEMO ONLY. For real installs, set passwordSecretRef instead and let
+# external-secrets (or an out-of-band kubectl create secret) own the Secret.
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/basic-auth
+metadata:
+  name: {{ $username }}-basic-auth
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-basic
+stringData:
+  username: {{ $username | quote }}
+  password: {{ required (printf "user %q: 'password' is required when passwordSecretRef is not set" $username) .password | quote }}
+{{- end }}
+---
+# basic.authn.krateo.io/v1alpha1 User for {{ $username }}. AuthN validates the
+# supplied credential against the Secret referenced by passwordRef.
+apiVersion: basic.authn.krateo.io/v1alpha1
+kind: User
+metadata:
+  name: {{ $username }}
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+    app.kubernetes.io/part-of: krateo-auth-basic
+spec:
+  displayName: {{ $display | quote }}
+  avatarURL: {{ $avatar | quote }}
+  {{- with .groups }}
+  groups:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  passwordRef:
+    {{- if $ref }}
+    name: {{ required (printf "user %q: passwordSecretRef.name is required" $username) $ref.name }}
+    namespace: {{ default $ns $ref.namespace }}
+    key: {{ default "password" $ref.key }}
+    {{- else }}
+    name: {{ $username }}-basic-auth
+    namespace: {{ $ns }}
+    key: password
+    {{- end }}
+{{- end }}

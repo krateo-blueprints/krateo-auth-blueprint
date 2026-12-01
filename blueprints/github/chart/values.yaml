@@ -1,0 +1,41 @@
+# Namespace where Krateo AuthN reads the OAuthConfig / RESTAction from.
+# AuthN watches krateo-system by default.
+namespace: krateo-system
+
+# GitHub OAuth App client id (public identifier). Replace the placeholder with
+# your OAuth App's client id.
+clientID: "<YOUR_GITHUB_OAUTH_APP_CLIENT_ID>"
+
+# Reference to the Secret holding the OAuth App CLIENT SECRET. The client secret
+# is NEVER rendered by this chart. Provide the Secret out-of-band (preferably via
+# external-secrets); see README. Defaults below match the example Secret.
+clientSecretRef:
+  name: oauth-github-client-secret
+  namespace: ""        # empty -> defaults to .namespace at render time
+  key: clientSecret
+
+# GitHub organization login to gate on. Only teams inside THIS org are mapped to
+# Krateo groups. Embedded into the GraphQL query; not a secret.
+organization: "<YOUR_GITHUB_ORG>"
+
+# Where GitHub sends the browser back after authorization. MUST exactly match the
+# "Authorization callback URL" configured on the GitHub OAuth App. Replace the
+# host with the public AuthN URL of your Krateo install.
+redirectURL: "https://<YOUR_KRATEO_HOST>/auth?kind=oauth"
+
+# Render an example (placeholder) client-secret Secret so the chart is directly
+# renderable end-to-end. Keep DISABLED for real installs and provide the Secret
+# out-of-band / via external-secrets. The value is a dummy, never a real secret.
+renderExampleClientSecret: false
+
+# GitHub OAuth endpoints and scopes. Defaults target github.com; override only
+# for GitHub Enterprise Server.
+authURL: https://github.com/login/oauth/authorize
+tokenURL: https://github.com/login/oauth/access_token
+scopes:
+  - read:user   # read the authenticating user's login/profile
+  - read:org    # read the user's org & team membership (needed for groups)
+
+# GitHub API base URLs (endpoint Secrets consumed by the RESTAction).
+apiURL: https://api.github.com
+graphqlURL: https://api.github.com/graphql

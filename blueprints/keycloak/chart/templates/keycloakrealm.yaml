@@ -1,0 +1,51 @@
+# KeycloakRealm — the Org's realm. STATUS: COMPLETE (realm attrs + MFA policy +
+# flow bindings all render). API group/kind + field names verified against
+# krateo-blueprints/krateo-keycloak-operator-kog main (samples/10-sso-realm.yaml,
+# samples/20-authentication-mfa.yaml, chart/assets/realm.yaml).
+apiVersion: keycloak.ogen.krateo.io/v1alpha1
+kind: KeycloakRealm
+metadata:
+  name: {{ .Values.realm.name | quote }}
+  namespace: {{ include "authkc.namespace" . }}
+  labels:
+    {{- include "authkc.labels" . | nindent 4 }}
+spec:
+  configurationRef:
+    {{- include "authkc.configurationRef" . | nindent 4 }}
+  realm: {{ .Values.realm.name | quote }}
+  enabled: {{ .Values.realm.enabled | default true }}
+  {{- with .Values.realm.displayName }}
+  displayName: {{ . | quote }}
+  {{- end }}
+  {{- if hasKey .Values.realm "loginWithEmailAllowed" }}
+  loginWithEmailAllowed: {{ .Values.realm.loginWithEmailAllowed }}
+  {{- end }}
+  {{- with .Values.realm.sslRequired }}
+  sslRequired: {{ . | quote }}
+  {{- end }}
+  {{- /*
+    MFA policy. mfa.policy is a MECHANISM preset that turns on the matching
+    Keycloak realm policy block; every field is individually OVERRIDABLE via
+    realm.otpPolicy / realm.webAuthnPolicy (deep-merged, override wins).
+    policy=none renders no policy block.
+  */ -}}
+  {{- $otp := include "authkc.otpPolicy" . | fromYaml -}}
+  {{- with $otp }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+  {{- $webauthn := include "authkc.webAuthnPolicy" . | fromYaml -}}
+  {{- with $webauthn }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+  {{- /*
+    Flow bindings. Only emit browserFlow once the custom flow is being rendered
+    (mfa.bindBrowserFlow) — binding a realm to a flow alias that does not yet
+    exist would wedge reconcile. Off by default; the flow reconciles first, then
+    a second apply flips bindBrowserFlow=true (mirrors the KOG sample's note).
+  */ -}}
+  {{- if and (include "authkc.mfaFlowEnabled" .) .Values.realm.mfa.bindBrowserFlow }}
+  browserFlow: {{ .Values.realm.mfa.flowAlias | default (printf "%s-browser-mfa" .Values.realm.name) | quote }}
+  {{- end }}
+  {{- with .Values.realm.directGrantFlow }}
+  directGrantFlow: {{ . | quote }}
+  {{- end }}

@@ -1,0 +1,99 @@
+# Family-2 keycloak blueprint — full example: OTP step-up + ACR client + broker.
+# Renders (17 docs): realm (OTP policy + browserFlow), 2 clients (authn RP + an
+# ACR-aware app), a GitHub broker + its group mapper, CONFIGURE_TOTP required
+# action, the browser-mfa flow, its 9-CR step-up ladder, and the authn OIDCConfig.
+#
+# With acr-app's acr.loaMap {silver:1,gold:2}, an acr_values=gold login forces the
+# OTP leg and the issued token carries acr=2 (the signal a step-up guard checks).
+#
+# bindBrowserFlow is TRUE here to show the bound realm; on a first-ever apply keep
+# it false so the flow converges before the realm references its alias.
+orgMapping:
+  org: acme
+  namespace: krateo-system
+
+keycloak:
+  baseUrl: https://keycloak.example.com
+  configurationRef:
+    name: keycloak-admin
+    namespace: krateo-system
+
+realm:
+  name: acme
+  displayName: "ACME"
+  loginWithEmailAllowed: true
+  sslRequired: external
+  mfa:
+    policy: otp                # -> TOTP realm policy, CONFIGURE_TOTP, auth-otp-form 2nd factor
+    bindBrowserFlow: true       # bind acme-browser-mfa as the realm browserFlow
+    loa1MaxAge: 36000
+    loa2MaxAge: 0
+  # Optional field-by-field override of the OTP preset (uncomment to change):
+  # otpPolicy:
+  #   otpPolicyDigits: 8
+
+clients:
+  # 1) the Krateo authn relying party (first entry = the RP the OIDCConfig targets)
+  - clientId: krateo-authn
+    name: "Krateo AuthN"
+    public: false
+    redirectUris:
+      - "https://portal.example.com/auth/oidc"
+    webOrigins:
+      - "https://portal.example.com"
+    protocolMappers:
+      - name: groups
+        protocolMapper: oidc-group-membership-mapper
+        config:
+          "claim.name": "groups"
+          "full.path": "false"
+          "id.token.claim": "true"
+          "access.token.claim": "true"
+          "userinfo.token.claim": "true"
+  # 2) an ACR-aware application that requests step-up
+  - clientId: acr-app
+    name: "ACR-aware application"
+    public: false
+    redirectUris:
+      - "https://app.example.com/*"
+    webOrigins:
+      - "https://app.example.com"
+    acr:
+      loaMap:
+        silver: 1
+        gold: 2
+      defaultAcrValues:
+        - silver
+
+brokers:
+  # GitHub federated INSIDE the realm (Family-2 "brokered" — authn still points at
+  # the realm's single OIDCConfig, unchanged). The GitHub OAuth App client secret
+  # is delivered to Keycloak out-of-band; never inline it here.
+  - alias: github
+    providerId: github
+    enabled: true
+    config:
+      clientId: "<github-oauth-app-client-id>"
+    mappers:
+      # Every brokered GitHub identity lands in /platform-admins (example policy);
+      # replace with attribute/claim-driven mappers for real role derivation.
+      - name: github-hardcoded-group
+        identityProviderMapper: hardcoded-group-idp-mapper
+        config:
+          group: "/platform-admins"
+          syncMode: "INHERIT"
+
+authn:
+  oidcConfigName: keycloak-oidc
+  redirectURI: "https://portal.example.com/auth?kind=oidc"
+  additionalScopes: "groups"
+  clientID: krateo-authn
+  clientSecretRef:
+    name: keycloak-oidc-secret
+    namespace: krateo-system
+    key: clientSecret
+  graphics:
+    icon: "fa-solid fa-key"
+    displayName: "Login with Keycloak"
+    backgroundColor: "#008aaa"
+    textColor: "#ffffff"
