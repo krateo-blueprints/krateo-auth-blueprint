@@ -137,3 +137,5 @@ keep `realm.mfa.bindBrowserFlow: false` so the flow converges before the realm
 references its alias, then flip it to `true` on a later apply. See
 [configuration](./configuration.md) for every `keycloak` value and
 `blueprints/keycloak/design.md` for the CR chain and ordering.
+
+**Listing compositions.** Use the fully-qualified resource, for example `kubectl get krateoauthgithubs.composition.krateo.io -A` (likewise `krateoauthbasics.composition.krateo.io` and `krateoauthkeycloaks.composition.krateo.io`; the resource is the lower-cased, pluralised Kind above, in group `composition.krateo.io`). Do not rely on short names: `kubectl get authn` lists the AuthN configuration CRDs (`*.authn.krateo.io`), which declare the category `authn`, and kubectl resolves a category before a resource name, so it does not list these compositions.

@@ -40,6 +40,8 @@ $ helm template rel blueprints/github/chart --namespace krateo-system
 
 Full install and per-strategy provisioning: [docs/usage.md](docs/usage.md).
 
+**Listing compositions.** Use the fully-qualified resource, for example `kubectl get krateoauthgithubs.composition.krateo.io -A` (likewise `krateoauthbasics.composition.krateo.io` and `krateoauthkeycloaks.composition.krateo.io`; the resource is the lower-cased, pluralised Kind above, in group `composition.krateo.io`). Do not rely on short names: `kubectl get authn` lists the AuthN configuration CRDs (`*.authn.krateo.io`), which declare the category `authn`, and kubectl resolves a category before a resource name, so it does not list these compositions.
+
 ## Configure
 
 Each chart is configured by its `chart/values.yaml`, fully typed by
