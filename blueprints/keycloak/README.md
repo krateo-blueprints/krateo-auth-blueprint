@@ -99,6 +99,9 @@ the realm RP client secret referenced by `authn.clientSecretRef`.
 
 ## Notes
 
+- `groupsFullPath` (default `false`) sets `"full.path"` on every
+  `oidc-group-membership-mapper`: bare group names (`admins`) vs. full paths
+  (`/admins`). A mapper whose own `config` sets `"full.path"` keeps it.
 - No real secrets: client secrets are referenced via a `Secret` selector, never inline.
   Broker (upstream) client secrets are delivered to Keycloak out-of-band, never rendered.
 - Mechanism-only + overridable: `realm.mfa.policy` is a preset; `realm.otpPolicy` /

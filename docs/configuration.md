@@ -79,6 +79,12 @@ semantics and the emitted CR chain.
 | `realm.webAuthnPolicy` | `{}` | Field-by-field deep-override of the WebAuthn realm policy preset. |
 | `realm.directGrantFlow` | `""` | Optional non-browser flow binding (advanced; verbatim alias). |
 
+### Groups claim form
+
+| key | default | effect |
+|---|---|---|
+| `groupsFullPath` | `false` | Form of the `groups` claim. `false` → bare group names (`admins`), today's behaviour; `true` → Keycloak's full paths (`/admins`, `/team/dev`). Rendered as `"full.path"` on every `oidc-group-membership-mapper` of every client; a mapper whose own `config` sets `"full.path"` keeps that explicit value. Set it together with the platform's full-path switch — authn's `OIDCConfig` `allowedGroups` and the Kubernetes bindings then need the matching form (this blueprint sets no `allowedGroups`). |
+
 ### Clients (`clients[]`)
 
 The first entry is the Krateo authn relying party the `OIDCConfig` targets.
@@ -89,7 +95,7 @@ The first entry is the Krateo authn relying party the `OIDCConfig` targets.
 | `clients[].name` | `Krateo AuthN` | Human-friendly client name. |
 | `clients[].public` | `false` | `false` → confidential client (`client-secret` authenticator). |
 | `clients[].redirectUris` / `.webOrigins` | portal URLs | The client's redirect URIs and web origins. |
-| `clients[].protocolMappers` | groups mapper | Inline `KeycloakClient` protocol mappers (e.g. `oidc-group-membership-mapper`). |
+| `clients[].protocolMappers` | groups mapper | Inline `KeycloakClient` protocol mappers (e.g. `oidc-group-membership-mapper`, whose `full.path` comes from `groupsFullPath` unless its config sets it). |
 | `clients[].acr.loaMap` / `.defaultAcrValues` / `.attributes` | — (optional) | ACR→LoA mapping (e.g. `{silver:1, gold:2}`), JSON-encoded into the standard `acr.loa.map` / `default.acr.values` client attributes; `attributes` is a passthrough. |
 
 ### Brokers (`brokers[]`)

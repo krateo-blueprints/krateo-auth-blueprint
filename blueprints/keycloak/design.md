@@ -56,6 +56,7 @@ the cost of running Keycloak.
 | `brokers[]` | `[{ alias, providerId: github|oidc|saml|keycloak-oidc, config{}, mappers[] }]` | upstream IdPs federated in Keycloak |
 | `authn.oidcConfigName` | string | name of the emitted `OIDCConfig` |
 | `authn.redirectURI` | string | authn callback (Krateo frontend requires `/auth?kind=oidc`) |
+| `groupsFullPath` | bool (default false) | `groups` claim form: bare names vs. full paths (`full.path` on `oidc-group-membership-mapper`; an explicit per-mapper value wins) |
 | `authn.additionalScopes` | string | e.g. `groups` for the group-membership mapper claim |
 | `authn.clientSecretRef` | `{ name, namespace, key }` | Secret holding the realm RP client secret (**never inline**) |
 | `keycloak.baseUrl` | string | used to derive `discoveryURL` = `{baseUrl}/realms/{realm}/.well-known/openid-configuration` |
