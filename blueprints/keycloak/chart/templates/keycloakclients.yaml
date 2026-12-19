@@ -40,7 +40,16 @@ spec:
     - name: {{ .name | quote }}
       protocol: openid-connect
       protocolMapper: {{ .protocolMapper | quote }}
-      {{- with .config }}
+      {{- /*
+        groupsFullPath is the single source of the groups claim's form: every
+        oidc-group-membership-mapper gets "full.path" from it, unless the mapper's
+        own config sets "full.path" (an explicit per-mapper value wins).
+      */ -}}
+      {{- $cfg := deepCopy (.config | default dict) -}}
+      {{- if and (eq .protocolMapper "oidc-group-membership-mapper") (not (hasKey $cfg "full.path")) }}
+      {{- $_ := set $cfg "full.path" (ternary "true" "false" ($root.Values.groupsFullPath | default false)) -}}
+      {{- end }}
+      {{- with $cfg }}
       config:
         {{- toYaml . | nindent 8 }}
       {{- end }}

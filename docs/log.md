@@ -11,6 +11,15 @@ timestamp: 2026-08-11T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## 2026-12-19 — keycloak: `groupsFullPath`
+
+The `keycloak` blueprint gains the top-level value `groupsFullPath` (default
+`false`), the single source of `"full.path"` on every `oidc-group-membership-mapper`:
+`false` keeps bare group names, `true` emits Keycloak full paths (`/admins`) for the
+platform's full-path switch. The default render is unchanged, and a mapper whose own
+config sets `"full.path"` keeps it. The hard-coded `"full.path": "false"` is gone
+from the default values and both samples.
+
 ## 2026-08-11 — Documentation Standard adoption
 
 The repo adopts the Krateo Documentation Standard: the invariant `docs/` bundle

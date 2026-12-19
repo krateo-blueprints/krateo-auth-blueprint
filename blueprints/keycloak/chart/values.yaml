@@ -68,6 +68,15 @@ realm:
   # Optional non-browser flow binding (advanced; verbatim alias).
   directGrantFlow: ""
 
+# Form of the `groups` claim. false (default) = bare group names (`admins`),
+# today's behaviour; true = Keycloak's full paths (`/admins`, `/team/dev`).
+# Rendered as "full.path" on every oidc-group-membership-mapper of every client;
+# a mapper whose own config sets "full.path" keeps that explicit value. Set it
+# together with the platform's full-path switch: authn's OIDCConfig allowedGroups
+# and Kubernetes bindings then need the matching form (this blueprint sets no
+# allowedGroups).
+groupsFullPath: false
+
 # OIDC relying-party clients registered in the realm. The first is the Krateo
 # authn RP that the OIDCConfig below points at.
 clients:
@@ -84,7 +93,6 @@ clients:
         protocolMapper: oidc-group-membership-mapper
         config:
           "claim.name": "groups"
-          "full.path": "false"
           "id.token.claim": "true"
           "access.token.claim": "true"
           "userinfo.token.claim": "true"

@@ -82,6 +82,11 @@
         }
       }
     },
+    "groupsFullPath": {
+      "type": "boolean",
+      "default": false,
+      "description": "Form of the groups claim. false = bare group names (admins); true = Keycloak full paths (/admins). Rendered as full.path on every oidc-group-membership-mapper unless the mapper's own config sets full.path. Set together with the platform's full-path switch."
+    },
     "clients": {
       "type": "array",
       "description": "OIDC relying-party clients registered in the realm. First entry is the authn RP.",
