@@ -95,6 +95,7 @@ The first entry is the Krateo authn relying party the `OIDCConfig` targets.
 | `clients[].name` | `Krateo AuthN` | Human-friendly client name. |
 | `clients[].public` | `false` | `false` → confidential client (`client-secret` authenticator). |
 | `clients[].redirectUris` / `.webOrigins` | portal URLs | The client's redirect URIs and web origins. |
+| `clients[].postLogoutRedirectUris` | the portal's `/login` | Where Keycloak may send the browser after a sign-out (the client attribute `post.logout.redirect.uris`). The portal sends its `/login` page; without it a sign-out ends on Keycloak's "Invalid redirect uri" page. `clients[].attributes` wins when it sets the same attribute. |
 | `clients[].protocolMappers` | groups mapper | Inline `KeycloakClient` protocol mappers (e.g. `oidc-group-membership-mapper`, whose `full.path` comes from `groupsFullPath` unless its config sets it). |
 | `clients[].acr.loaMap` / `.defaultAcrValues` / `.attributes` | — (optional) | ACR→LoA mapping (e.g. `{silver:1, gold:2}`), JSON-encoded into the standard `acr.loa.map` / `default.acr.values` client attributes; `attributes` is a passthrough. |
 

@@ -84,7 +84,12 @@ clients:
     name: "Krateo AuthN"
     public: false
     redirectUris:
-      - "https://portal.example.com/auth/oidc"
+      # The portal's callback page: the same address as authn.redirectURI.
+      - "https://portal.example.com/auth?kind=oidc"
+    # Where Keycloak may send the browser after a sign-out. The portal asks for its
+    # own /login page; an address that isn't listed ends on Keycloak's error page.
+    postLogoutRedirectUris:
+      - "https://portal.example.com/login"
     webOrigins:
       - "https://portal.example.com"
     # Inline protocol mappers (supported today on KeycloakClient).
