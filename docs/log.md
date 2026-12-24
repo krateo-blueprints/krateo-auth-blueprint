@@ -11,6 +11,13 @@ timestamp: 2026-08-11T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## 2026-12-24 — keycloak: the portal's callback and sign-out addresses
+
+- **Added:** `clients[].postLogoutRedirectUris`, the addresses Keycloak may send the browser to after a sign-out. The example
+  values list the portal's `/login`. Without it a sign-out from the portal ended on Keycloak's "Invalid redirect uri" page.
+- **Fixed:** the example client registered `/auth/oidc`, while `authn.redirectURI` is `/auth?kind=oidc`. A sign-in with the
+  example values was refused. Values of your own aren't affected.
+
 ## 2026-12-19 — keycloak: `groupsFullPath`
 
 The `keycloak` blueprint gains the top-level value `groupsFullPath` (default

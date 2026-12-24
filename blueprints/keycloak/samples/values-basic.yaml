@@ -25,7 +25,9 @@ clients:
     name: "Krateo AuthN"
     public: false
     redirectUris:
-      - "https://portal.example.com/auth/oidc"
+      - "https://portal.example.com/auth?kind=oidc"
+    postLogoutRedirectUris:
+      - "https://portal.example.com/login"
     webOrigins:
       - "https://portal.example.com"
     protocolMappers:

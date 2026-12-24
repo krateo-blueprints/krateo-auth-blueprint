@@ -63,6 +63,8 @@ spec:
     have them JSON-encoded here. Mechanism-only; empty by default.
   */ -}}
   {{- $attrs := dict -}}
+  {{- /* Keycloak's separator for this attribute is "##". */ -}}
+  {{- with .postLogoutRedirectUris }}{{- $_ := set $attrs "post.logout.redirect.uris" (join "##" .) -}}{{- end }}
   {{- with .acr }}
   {{- if .loaMap }}{{- $_ := set $attrs "acr.loa.map" (toJson .loaMap) -}}{{- end }}
   {{- if .defaultAcrValues }}{{- $_ := set $attrs "default.acr.values" (toJson .defaultAcrValues) -}}{{- end }}
