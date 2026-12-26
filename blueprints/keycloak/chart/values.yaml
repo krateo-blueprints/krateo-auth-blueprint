@@ -2,10 +2,12 @@
 # See values.schema.json for the validated shape and design.md for semantics.
 # Mechanism-only + overridable: presets are defaults you can override field-by-field.
 
-# CMP Org -> realm/namespace binding. The blueprint is instantiated once per Org.
+# Install this chart in the namespace AuthN runs in (usually krateo-system):
+# AuthN reads the OIDCConfig only from there.
+
+# CMP Org -> realm binding. The blueprint is instantiated once per Org.
 orgMapping:
   org: acme
-  namespace: krateo-system
 
 # Keycloak endpoint (used to derive the OIDC discovery URL).
 keycloak:
@@ -133,10 +135,10 @@ authn:
   additionalScopes: "groups"
   # clientID defaults to the first clients[] entry's clientId if unset.
   clientID: ""
-  # Secret holding the RP client secret (name/namespace/key). NEVER inline a secret.
+  # Secret holding the RP client secret (name/key), in the release's namespace.
+  # NEVER inline a secret.
   clientSecretRef:
     name: keycloak-oidc-secret
-    namespace: krateo-system
     key: clientSecret
   # Optional login-button graphics.
   graphics:

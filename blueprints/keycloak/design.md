@@ -134,7 +134,7 @@ clients (+ ACR) + brokers (+ mappers) + required-actions + flow + step-up execut
 
 - **Multi-tenant Orgs:** the blueprint is instantiated **once per Org**.
   `orgMapping.org` selects the Org; `realm.name` is that Org's realm;
-  `orgMapping.namespace` is where the Org's CRs + `OIDCConfig` land. Each Org's
+  the Org's CRs + `OIDCConfig` land in the release's namespace. Each Org's
   apiserver OIDC -> that Org's realm — realms are the tenant isolation boundary.
 - **As-code / GitOps-native:** every identity artifact (realm, clients, brokers,
   MFA flows) is a Kubernetes CR reconciled by the KOG against Keycloak's Admin API —

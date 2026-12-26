@@ -1,4 +1,4 @@
-{{- $ns := include "krateo-auth-github.namespace" . -}}
+{{- $ns := .Release.Namespace -}}
 ---
 # oauth.authn.krateo.io/v1alpha1 OAuthConfig — GitHub login.
 #
@@ -19,7 +19,7 @@ spec:
   clientID: {{ required "clientID is required" .Values.clientID | quote }}
   clientSecretRef:
     name: {{ required "clientSecretRef.name is required" .Values.clientSecretRef.name }}
-    namespace: {{ include "krateo-auth-github.clientSecretNamespace" . }}
+    namespace: {{ $ns }}
     key: {{ default "clientSecret" .Values.clientSecretRef.key }}
   authURL: {{ default "https://github.com/login/oauth/authorize" .Values.authURL | quote }}
   tokenURL: {{ default "https://github.com/login/oauth/access_token" .Values.tokenURL | quote }}

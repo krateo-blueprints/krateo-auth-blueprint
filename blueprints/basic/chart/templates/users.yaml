@@ -1,4 +1,4 @@
-{{- $ns := include "krateo-auth-basic.namespace" . -}}
+{{- $ns := .Release.Namespace -}}
 {{- $avatar := default "" .Values.avatarURL -}}
 {{- range .Values.users }}
 {{- include "krateo-auth-basic.validateUser" . -}}
@@ -45,7 +45,7 @@ spec:
   passwordRef:
     {{- if $ref }}
     name: {{ required (printf "user %q: passwordSecretRef.name is required" $username) $ref.name }}
-    namespace: {{ default $ns $ref.namespace }}
+    namespace: {{ $ns }}
     key: {{ default "password" $ref.key }}
     {{- else }}
     name: {{ $username }}-basic-auth

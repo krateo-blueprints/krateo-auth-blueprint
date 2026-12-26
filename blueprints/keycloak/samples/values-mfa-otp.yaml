@@ -10,7 +10,6 @@
 # it false so the flow converges before the realm references its alias.
 orgMapping:
   org: acme
-  namespace: krateo-system
 
 keycloak:
   baseUrl: https://keycloak.example.com
@@ -91,7 +90,6 @@ authn:
   clientID: krateo-authn
   clientSecretRef:
     name: keycloak-oidc-secret
-    namespace: krateo-system
     key: clientSecret
   graphics:
     icon: "fa-solid fa-key"

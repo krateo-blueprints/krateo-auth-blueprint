@@ -4,7 +4,6 @@
 # managed as code (or managed elsewhere).
 orgMapping:
   org: acme
-  namespace: krateo-system
 
 keycloak:
   baseUrl: https://keycloak.example.com
@@ -45,7 +44,6 @@ authn:
   additionalScopes: "groups"
   clientSecretRef:
     name: keycloak-oidc-secret
-    namespace: krateo-system
     key: clientSecret
   graphics:
     icon: "fa-solid fa-key"

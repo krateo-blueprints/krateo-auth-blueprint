@@ -9,6 +9,10 @@ timestamp: 2026-08-11T00:00:00Z
 
 # Configuration
 
+The charts create their objects in the release's namespace. Install them in the namespace AuthN runs in (usually
+`krateo-system`). Ordering one of them decides who can sign in and with which groups. Give the right to order it only
+to platform administrators.
+
 Each blueprint chart is configured by its own `chart/values.yaml`, fully typed by
 `chart/values.schema.json` (`additionalProperties: false` — an unknown key fails
 `helm lint`). Because the composition's generated CRD is derived from that same
@@ -19,12 +23,11 @@ Krateo ([api](./api.md)).
 
 | key | default | effect |
 |---|---|---|
-| `namespace` | `krateo-system` | Namespace the rendered Users/Secrets land in — where AuthN reads basic Users. |
 | `avatarURL` | `""` | Applied to every `User.spec.avatarURL` (the CRD requires the field; empty string is valid). |
 | `users` | `[]` | The users to provision. Each entry renders one `User` and, unless `passwordSecretRef` is set, one `kubernetes.io/basic-auth` Secret. |
 | `users[].username` | — (**required**) | Login name; also the name of the rendered `User` and Secret. |
 | `users[].password` | one-of | Inline plaintext password. **Demo only** — visible in the composition spec and the rendered Secret's `stringData`. |
-| `users[].passwordSecretRef` | one-of | `{name, namespace?, key?}` of an existing Secret (preferred; e.g. materialized by external-secrets). When set, no Secret is rendered for this user; `namespace` defaults to `namespace`, `key` to `password`. |
+| `users[].passwordSecretRef` | one-of | `{name, key?}` of an existing Secret in the release's namespace (preferred; e.g. materialized by external-secrets). When set, no Secret is rendered for this user; `key` defaults to `password`. |
 | `users[].displayName` | `username` | Human-friendly name. |
 | `users[].groups` | `[]` | Krateo groups the user belongs to (bound to roles by RBAC). |
 
@@ -37,10 +40,9 @@ set`.
 | key | default | effect |
 |---|---|---|
 | `clientID` | `"<YOUR_GITHUB_OAUTH_APP_CLIENT_ID>"` (**required**) | GitHub OAuth App client id (public identifier). |
-| `clientSecretRef` | `{name: oauth-github-client-secret, namespace: "", key: clientSecret}` (**required**) | Reference to the Secret holding the OAuth App client secret. The secret is **never** rendered by this chart. Empty `namespace` defaults to `namespace` at render time. |
+| `clientSecretRef` | `{name: oauth-github-client-secret, key: clientSecret}` (**required**) | Reference to the Secret holding the OAuth App client secret. The secret is **never** rendered by this chart. It is in the release's namespace. |
 | `organization` | `"<YOUR_GITHUB_ORG>"` (**required**) | GitHub org login to gate on; only teams in this org become Krateo groups. Injected into the GraphQL query, not hardcoded. |
 | `redirectURL` | `"https://<YOUR_KRATEO_HOST>/auth?kind=oauth"` (**required**) | Must exactly match the OAuth App's Authorization callback URL. |
-| `namespace` | `krateo-system` | AuthN namespace the OAuthConfig/RESTAction/Secrets land in. |
 | `authURL` | `https://github.com/login/oauth/authorize` | OAuth authorize endpoint (override for GitHub Enterprise Server). |
 | `tokenURL` | `https://github.com/login/oauth/access_token` | OAuth token endpoint (override for GHES). |
 | `scopes` | `[read:user, read:org]` | OAuth scopes; `read:org` is needed to read org/team membership for groups. |
@@ -58,7 +60,6 @@ semantics and the emitted CR chain.
 | key | default | effect |
 |---|---|---|
 | `orgMapping.org` | `acme` | CMP Org this instance provisions for; stamped as the `krateo.io/org` label. |
-| `orgMapping.namespace` | `krateo-system` | Namespace the emitted CRs and `OIDCConfig` land in (else the release namespace). |
 | `keycloak.baseUrl` | `https://keycloak.example.com` | Keycloak base URL; the OIDC `discoveryURL` is derived as `{baseUrl}/realms/{realm}/.well-known/openid-configuration`. |
 | `keycloak.configurationRef` | `{name: keycloak-admin, namespace: krateo-system}` | The pre-installed per-Kind `<Kind>Configuration` CR (admin bearer token) each KOG CR references. |
 
@@ -118,7 +119,7 @@ Upstream IdPs federated (brokered) inside the realm. Empty by default.
 | `authn.redirectURI` | `https://portal.example.com/auth?kind=oidc` | AuthN callback (the Krateo frontend requires the `/auth?kind=oidc` shape). |
 | `authn.additionalScopes` | `groups` | Extra OIDC scopes (e.g. `groups` for the group-membership claim). |
 | `authn.clientID` | `""` | RP client id; empty → the first `clients[]` entry's `clientId`. |
-| `authn.clientSecretRef` | `{name: keycloak-oidc-secret, namespace: krateo-system, key: clientSecret}` | Secret holding the realm RP client secret. **Never inline a secret.** |
+| `authn.clientSecretRef` | `{name: keycloak-oidc-secret, key: clientSecret}` | Secret in the release's namespace holding the realm RP client secret. **Never inline a secret.** |
 | `authn.graphics` | key icon | Optional login-button graphics (`icon`, `displayName`, `backgroundColor`, `textColor`). |
 
 ## Security invariants (all three blueprints)

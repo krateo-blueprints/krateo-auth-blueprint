@@ -1,12 +1,8 @@
 {{/*
-Target namespace for emitted CRs: the Org's namespace when set, else Release namespace.
+Target namespace for emitted CRs: the release's own.
 */}}
 {{- define "authkc.namespace" -}}
-{{- if and .Values.orgMapping .Values.orgMapping.namespace -}}
-{{- .Values.orgMapping.namespace -}}
-{{- else -}}
 {{- .Release.Namespace -}}
-{{- end -}}
 {{- end -}}
 
 {{/*

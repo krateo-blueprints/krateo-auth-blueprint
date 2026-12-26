@@ -4,12 +4,6 @@
   "title": "Krateo AuthN basic users",
   "description": "Provision Krateo AuthN \"basic\" (username/password) Users. Each user renders a basic.authn.krateo.io/v1alpha1 User; unless passwordSecretRef is given, a kubernetes.io/basic-auth Secret is also rendered from the inline password. Inline passwords are DEMO ONLY (they appear in the composition spec); prefer passwordSecretRef with external-secrets.",
   "properties": {
-    "namespace": {
-      "type": "string",
-      "title": "AuthN namespace",
-      "description": "Namespace where Krateo AuthN reads basic Users from.",
-      "default": "krateo-system"
-    },
     "avatarURL": {
       "type": "string",
       "title": "Default avatar URL",
@@ -41,8 +35,7 @@
             "description": "Reference an existing Secret holding the password (preferred; e.g. materialised by external-secrets). When set, no Secret is rendered for this user.",
             "required": ["name", "key"],
             "properties": {
-              "name": { "type": "string", "title": "Secret name" },
-              "namespace": { "type": "string", "title": "Secret namespace", "description": "Defaults to the AuthN namespace." },
+              "name": { "type": "string", "title": "Secret name", "description": "A Secret in the release's namespace." },
               "key": { "type": "string", "title": "Secret data key", "default": "password" }
             },
             "additionalProperties": false

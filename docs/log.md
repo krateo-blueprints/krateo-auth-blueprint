@@ -11,6 +11,14 @@ timestamp: 2026-08-11T00:00:00Z
 
 Curated history; release notes live in GitHub Releases.
 
+## 2026-12-26 — the charts create their objects in the release's namespace
+
+- **Breaking:** the namespace fields are gone: `namespace` and `users[].passwordSecretRef.namespace` (basic), `namespace`
+  and `clientSecretRef.namespace` (github), `orgMapping.namespace` and `authn.clientSecretRef.namespace` (keycloak).
+  Install the charts in the namespace AuthN runs in. Before you update a release in another namespace: its objects move,
+  and AuthN no longer finds them there. A Secret you refer to must be in the release's namespace.
+- **Added:** who should have the right to order the charts.
+
 ## 2026-12-24 — keycloak: the portal's callback and sign-out addresses
 
 - **Added:** `clients[].postLogoutRedirectUris`, the addresses Keycloak may send the browser to after a sign-out. The example
