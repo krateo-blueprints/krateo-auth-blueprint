@@ -119,7 +119,7 @@ external-secrets), and a Secret holding the realm RP client secret referenced by
 `authn.clientSecretRef`.
 
 The chart is instantiated **once per Org** — `orgMapping.org` selects the Org,
-`realm.name` is that Org's realm, `orgMapping.namespace` is where the CRs land. Two
+`realm.name` is that Org's realm, the CRs land in the release's namespace. Two
 worked values files ship under `blueprints/keycloak/samples/`:
 
 ```console

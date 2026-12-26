@@ -16,18 +16,20 @@ For each entry in `users[]`:
 - unless `passwordSecretRef` is provided, a `kubernetes.io/basic-auth`
   **Secret** (`<username>-basic-auth`) holding `username`/`password`.
 
-All objects are created in `.Values.namespace` (default `krateo-system`, where
-AuthN reads Users).
+All objects are created in the release's namespace. AuthN reads Users only from the namespace it runs in
+(usually `krateo-system`), so install the chart there.
+
+**Ordering this chart decides who can sign in and with which groups. Give the right to order it only to
+platform administrators.**
 
 ## Inputs
 
 | Field | Required | Description |
 |---|---|---|
-| `namespace` | no | Namespace AuthN reads Users from. Default `krateo-system`. |
 | `avatarURL` | no | Value for every `User.spec.avatarURL` (CRD-required). Default `""`. |
 | `users[].username` | **yes** | Login name; also the User/Secret name. |
 | `users[].password` | one-of | Inline plaintext password. **Demo only.** |
-| `users[].passwordSecretRef` | one-of | `{name, namespace?, key?}` of an existing Secret. Preferred. |
+| `users[].passwordSecretRef` | one-of | `{name, key?}` of an existing Secret in the release's namespace. Preferred. |
 | `users[].displayName` | no | Defaults to `username`. |
 | `users[].groups` | no | Krateo groups (bound to roles by RBAC). |
 
@@ -57,6 +59,5 @@ Provide **exactly one** of `password` or `passwordSecretRef` per user.
       groups: [devs]
       passwordSecretRef:
         name: alice-basic-auth
-        namespace: krateo-system
         key: password
   ```

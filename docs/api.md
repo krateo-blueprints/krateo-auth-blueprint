@@ -104,8 +104,8 @@ Rendered counts for reference: the `values-basic.yaml` sample emits 3 documents
 
 ## Dependencies assumed present
 
-- **AuthN** must be installed and watching the target namespace (`basic`,
-  `github`, and the `keycloak` `OIDCConfig`).
+- **AuthN** must be installed, and the charts must be installed in the namespace it runs in: it reads
+  Users, `OAuthConfig` and `OIDCConfig` only from there. The charts create all objects in the release's namespace.
 - **Snowplow** reconciles the `github` RESTAction and the KOG's delegated actions.
 - **The keycloak KOG** and the per-Kind `<Kind>Configuration` CRs (admin bearer
   token) must be present before the `keycloak` blueprint's KOG CRs reconcile; the

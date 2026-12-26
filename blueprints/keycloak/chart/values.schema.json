@@ -8,11 +8,10 @@
   "properties": {
     "orgMapping": {
       "type": "object",
-      "description": "CMP Org -> realm/namespace binding. Blueprint is instantiated once per Org.",
+      "description": "CMP Org -> realm binding. Blueprint is instantiated once per Org.",
       "additionalProperties": false,
       "properties": {
-        "org": { "type": "string" },
-        "namespace": { "type": "string" }
+        "org": { "type": "string" }
       }
     },
     "keycloak": {
@@ -175,10 +174,10 @@
         "clientSecretRef": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["name", "namespace", "key"],
+          "description": "A Secret in the release's namespace.",
+          "required": ["name", "key"],
           "properties": {
             "name": { "type": "string" },
-            "namespace": { "type": "string" },
             "key": { "type": "string" }
           }
         },

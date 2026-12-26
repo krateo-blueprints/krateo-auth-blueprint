@@ -1,6 +1,5 @@
-# Namespace where Krateo AuthN reads the OAuthConfig / RESTAction from.
-# AuthN watches krateo-system by default.
-namespace: krateo-system
+# Install this chart in the namespace AuthN runs in (usually krateo-system):
+# AuthN reads the OAuthConfig only from there.
 
 # GitHub OAuth App client id (public identifier). Replace the placeholder with
 # your OAuth App's client id.
@@ -8,10 +7,9 @@ clientID: "<YOUR_GITHUB_OAUTH_APP_CLIENT_ID>"
 
 # Reference to the Secret holding the OAuth App CLIENT SECRET. The client secret
 # is NEVER rendered by this chart. Provide the Secret out-of-band (preferably via
-# external-secrets); see README. Defaults below match the example Secret.
+# external-secrets) in the release's namespace; see README. Defaults below match the example Secret.
 clientSecretRef:
   name: oauth-github-client-secret
-  namespace: ""        # empty -> defaults to .namespace at render time
   key: clientSecret
 
 # GitHub organization login to gate on. Only teams inside THIS org are mapped to

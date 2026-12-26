@@ -2,7 +2,6 @@
 # Two users, one per credential path:
 #   alice -> inline password (DEMO ONLY: renders a kubernetes.io/basic-auth Secret)
 #   bob   -> passwordSecretRef (preferred: references an existing Secret, none rendered)
-namespace: krateo-system
 
 users:
   - username: alice
@@ -16,5 +15,4 @@ users:
       - ops
     passwordSecretRef:             # preferred: an existing Secret (e.g. via external-secrets)
       name: bob-basic-auth
-      namespace: krateo-system
       key: password

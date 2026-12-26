@@ -26,17 +26,19 @@ user's org/team membership (Krateo groups).
 - Optionally (only if `renderExampleClientSecret=true`) a **placeholder**
   client-secret Secret — dummy value, for shape reference only.
 
-All objects are created in `.Values.namespace` (default `krateo-system`).
+All objects are created in the release's namespace. AuthN reads its sign-in configuration only from
+the namespace it runs in (usually `krateo-system`), so install the chart there.
+
+**Ordering this chart decides who can sign in and with which groups. Give the right to order it only to platform administrators.**
 
 ## Inputs
 
 | Field | Required | Description |
 |---|---|---|
 | `clientID` | **yes** | GitHub OAuth App client id (public). |
-| `clientSecretRef` | **yes** | `{name, namespace?, key?}` of the Secret holding the client secret. |
+| `clientSecretRef` | **yes** | `{name, key?}` of the Secret, in the release's namespace, holding the client secret. |
 | `organization` | **yes** | GitHub org login to gate on; only its teams become Krateo groups. |
 | `redirectURL` | **yes** | Must match the OAuth App Authorization callback URL. |
-| `namespace` | no | AuthN namespace. Default `krateo-system`. |
 | `authURL` / `tokenURL` | no | GitHub OAuth endpoints (override for GHES). |
 | `scopes` | no | Default `[read:user, read:org]`. |
 | `apiURL` / `graphqlURL` | no | GitHub API base URLs. |

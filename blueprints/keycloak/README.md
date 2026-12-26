@@ -7,6 +7,12 @@ mappers + ACR/LoA), identity-provider brokers (+ mappers), required actions,
 authentication flow, and the step-up executions — are all merged on KOG `main`
 (chart `0.3.0`; KOG PRs #3 + #5). `helm lint` + `helm template` are clean.
 
+All objects are created in the release's namespace. AuthN reads the `OIDCConfig` only from the namespace it
+runs in (usually `krateo-system`), so install the chart there.
+
+**Ordering this chart decides who can sign in and with which groups. Give the right to order it only to
+platform administrators.**
+
 ## What this is
 
 Family-2 auth provisioning: **Keycloak is the IdP**, provisioned *as code* via the

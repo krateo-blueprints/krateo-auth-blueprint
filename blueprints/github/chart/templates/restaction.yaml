@@ -1,4 +1,4 @@
-{{- $ns := include "krateo-auth-github.namespace" . -}}
+{{- $ns := .Release.Namespace -}}
 {{- $org := required "organization is required" .Values.organization -}}
 ---
 # templates.krateo.io/v1 RESTAction — GitHub identity + groups resolver.

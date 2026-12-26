@@ -1,6 +1,5 @@
-# Namespace where Krateo AuthN reads "basic" Users from. AuthN watches
-# krateo-system by default; keep this unless your install reads elsewhere.
-namespace: krateo-system
+# Install this chart in the namespace AuthN runs in (usually krateo-system):
+# AuthN reads Users only from there.
 
 # List of basic-auth users to provision. Each entry renders:
 #   - a basic.authn.krateo.io/v1alpha1 User, and
@@ -22,8 +21,7 @@ users: []
 #    displayName: "Bob Example"
 #    groups: [ops]
 #    passwordSecretRef:              # preferred: reference an existing Secret
-#      name: bob-basic-auth
-#      namespace: krateo-system
+#      name: bob-basic-auth        # in the release's namespace
 #      key: password
 
 # Default avatar URL applied to every rendered User (User.spec.avatarURL is

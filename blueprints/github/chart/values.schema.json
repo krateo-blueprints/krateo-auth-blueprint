@@ -5,12 +5,6 @@
   "description": "Configure GitHub login for Krateo. Renders an oauth.authn.krateo.io/v1alpha1 OAuthConfig pointed at GitHub, a templates.krateo.io/v1 RESTAction that resolves identity (/user) and groups (org teams via GraphQL), and the GitHub API endpoint Secrets. The OAuth App client secret is never rendered here; provide it out-of-band (external-secrets preferred).",
   "required": ["clientID", "clientSecretRef", "organization", "redirectURL"],
   "properties": {
-    "namespace": {
-      "type": "string",
-      "title": "AuthN namespace",
-      "description": "Namespace AuthN reads the OAuthConfig/RESTAction from.",
-      "default": "krateo-system"
-    },
     "clientID": {
       "type": "string",
       "title": "OAuth App client id",
@@ -23,8 +17,7 @@
       "description": "Reference to the Secret holding the OAuth App client secret. The secret itself is never rendered by this chart.",
       "required": ["name", "key"],
       "properties": {
-        "name": { "type": "string", "title": "Secret name", "minLength": 1 },
-        "namespace": { "type": "string", "title": "Secret namespace", "description": "Defaults to the AuthN namespace." },
+        "name": { "type": "string", "title": "Secret name", "description": "A Secret in the release's namespace.", "minLength": 1 },
         "key": { "type": "string", "title": "Secret data key", "default": "clientSecret" }
       },
       "additionalProperties": false

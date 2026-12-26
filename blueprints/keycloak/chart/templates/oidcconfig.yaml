@@ -14,7 +14,7 @@ spec:
   clientID: {{ include "authkc.rpClientId" . | quote }}
   clientSecret:
     name: {{ .Values.authn.clientSecretRef.name }}
-    namespace: {{ .Values.authn.clientSecretRef.namespace }}
+    namespace: {{ include "authkc.namespace" . }}
     key: {{ .Values.authn.clientSecretRef.key }}
   {{- with .Values.authn.additionalScopes }}
   additionalScopes: {{ . | quote }}
